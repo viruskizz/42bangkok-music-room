@@ -10,3 +10,5 @@ dev:
 
 dev-down:
 	docker stop backend
+
+re: dev-down dev

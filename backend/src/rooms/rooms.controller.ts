@@ -1,16 +1,19 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { RoomResponseDto } from './dto/room-response.dto.js';
 import { RoomCreateDto } from './dto/room-create.dto.js';
 import { RoomsService } from './rooms.service.js';
 import { RoomUpdateDto } from './dto/room-update.dto.js';
 import { RoomQueryDto } from './dto/room-query.dto.js';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import { GetUser } from '../common/decorators/get-user.decorator.js';
+import type { UserSafety } from '../users/User.js';
 
 /**
 
 
 
-- POST	/api/rooms/:roomId/leave	Leave a room
+
 
  */
 
@@ -28,8 +31,14 @@ export class RoomsController {
     @ApiOkResponse({
         type: RoomResponseDto,
     })
-    async createRoom(@Body() roomsCreateDto :RoomCreateDto): Promise<RoomResponseDto>{
-        return await this.roomsService.createRoom(roomsCreateDto)
+    @UseGuards(JwtAuthGuard)
+    @ApiBearerAuth("JWT-auth")
+    async createRoom(
+        @GetUser('id') userId: string, 
+        @Body() roomsCreateDto :RoomCreateDto
+    ): Promise<RoomResponseDto>
+    {
+        return await this.roomsService.createRoom(userId, roomsCreateDto)
     }
 
     // - PATCH	/api/rooms/	Update a room
@@ -41,15 +50,19 @@ export class RoomsController {
     @ApiOkResponse({
         type: RoomResponseDto
     })
+    @UseGuards(JwtAuthGuard)
+    @ApiBearerAuth("JWT-auth")
     async updateRoom(
-        @Param('id') id: string, 
-        roomUpdateDto: RoomUpdateDto)
-        : Promise<RoomResponseDto>
+        @Param('id') roomId: string,
+        @Body() roomUpdateDto: RoomUpdateDto,
+        @GetUser('id') userId: string
+    ): Promise<RoomResponseDto>
     {
-        return await this.roomsService.updateRoom(id, roomUpdateDto)
+        return await this.roomsService.updateRoom(roomId, roomUpdateDto, userId)
     }
 
     // - GET	/api/rooms/:roomId	Get room information
+    @Get(':id')
     @ApiOperation({
         summary: 'Get room by ID',
         description: 'This API is in construction, it can change in future'
@@ -57,7 +70,8 @@ export class RoomsController {
     @ApiOkResponse({
         type: RoomResponseDto,
     })
-    @Get(':id')
+    @UseGuards(JwtAuthGuard)
+    @ApiBearerAuth("JWT-auth")
     async getRoom(@Param('id') id: string): Promise<RoomResponseDto>{
         return await this.roomsService.getRoom(id)
     }
@@ -70,6 +84,8 @@ export class RoomsController {
     @ApiOkResponse({
         type: Promise<RoomResponseDto[]>
     })
+    @UseGuards(JwtAuthGuard)
+    @ApiBearerAuth("JWT-auth")
     async getRooms(@Query() query: RoomQueryDto): Promise<RoomResponseDto[]>{
         return await this.roomsService.getRooms(query)
     }
@@ -77,12 +93,56 @@ export class RoomsController {
     // - DELETE	/api/rooms/	Remove a room
     @Delete(':id')
     @HttpCode(204)
-    async deleteRoom(@Param('id') id: string) {}
+        @ApiOperation({
+        summary: 'Delete specific room'
+    })
+    @ApiOkResponse({
+        type: Promise<void>
+    })
+    @UseGuards(JwtAuthGuard)
+    @ApiBearerAuth("JWT-auth")
+    async deleteRoom(
+        @Param('id') roomId: string,
+        @GetUser('id') userId: string
+    )
+    {
+        return await this.roomsService.deleteRoom(roomId, userId)
+    }
 
     // - POST	/api/rooms/:roomId/join	Join a room
-    // async joinRoom(@Param('id') id: string) {
-        // use userId from AuthGuard
-        // this.roomsService.joinRoom()
-    // }
+    @Post(':id/join')
+    @HttpCode(200)
+    @ApiOperation({
+        summary: 'Join User to room members'
+    })
+    @ApiOkResponse({
+        type: Promise<RoomResponseDto>
+    })
+    @UseGuards(JwtAuthGuard)
+    @ApiBearerAuth("JWT-auth")
+    async joinRoom(
+        @Param('id') roomId: string, 
+        @GetUser('id') userId: string) 
+    {
+        return this.roomsService.joinRoom(roomId, userId)
+    }
+
+    // - POST	/api/rooms/:roomId/leave	Leave a room
+    @Post(':id/leave')
+    @HttpCode(204)
+    @ApiOperation({
+        summary: 'Leave User from room members'
+    })
+    @ApiOkResponse({
+        type: Promise<RoomResponseDto>
+    })
+    @UseGuards(JwtAuthGuard)
+    @ApiBearerAuth("JWT-auth")
+    async leaveRoom(
+        @Param('id') roomId: string, 
+        @GetUser('id') userId: string) 
+    {
+        return this.roomsService.leaveRoom(roomId, userId)
+    }
 
 }

@@ -7,4 +7,9 @@ export class RoomQueryDto {
         example: "Rock"
     })
     genre?: string
+
+    @ApiPropertyOptional({
+        description: "filter user joined in room"
+    })
+    member?: string
 }
