@@ -6,7 +6,6 @@ import { ConflictException, ForbiddenException, InternalServerErrorException, No
 import { I_ROOMS_REPOSITORY, IRoomsRepository } from './repositories/rooms.repository.js';
 import { RoomUpdateDto } from './dto/room-update.dto.js';
 import { Room } from './models/room.model.js';
-import { serialize } from 'v8';
 
 
 describe('RoomsService', () => {
