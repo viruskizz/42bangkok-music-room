@@ -7,15 +7,7 @@ import { RoomUpdateDto } from './dto/room-update.dto.js';
 import { RoomQueryDto } from './dto/room-query.dto.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { GetUser } from '../common/decorators/get-user.decorator.js';
-import type { UserSafety } from '../users/User.js';
 
-/**
-
-
-
-
-
- */
 
 @Controller('rooms')
 export class RoomsController {

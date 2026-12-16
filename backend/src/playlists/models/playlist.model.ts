@@ -2,6 +2,6 @@ export class PlayList {
     id: string
     name: string
     owner: string
-    describe: string | undefined
-    trackIds: string[]
+    describe?: string
+    trackIds: string[] = []
 }

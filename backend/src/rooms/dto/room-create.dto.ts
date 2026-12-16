@@ -10,13 +10,6 @@ export class RoomCreateDto {
     @IsNotEmpty()
     name: string
 
-    // @ApiProperty({
-    //     description: "User ID reference for room owner",
-    //     example: "uuid_for_user_is_owner_of_room"
-    // })
-    // @IsNotEmpty()
-    // owner: string
-
     @ApiPropertyOptional({
         description: "Description for room",
         example: "This room is Thai Rock Music enjoy to join"

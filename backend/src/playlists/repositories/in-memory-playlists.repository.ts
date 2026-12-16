@@ -1,4 +1,4 @@
-import { NotImplementedException } from "@nestjs/common";
+import { NotFoundException, NotImplementedException } from "@nestjs/common";
 import { PlayList } from "../models/playlist.model.js";
 import { IPlaylistsRepository } from "./playlists.repository.js";
 import { PlayListCreateDto } from "../dto/playlist-create.dto.js";
@@ -7,68 +7,95 @@ import { randomUUID } from "node:crypto";
 
 export class InMemoryPlaylistsRepository implements IPlaylistsRepository {
 
-    private _playLists: Map<string, PlayList>
+  private _playLists: Map<string, PlayList>
 
-    constructor() {
-        this._playLists = new Map<string, PlayList>()
-    }
+  constructor() {
+    this._playLists = new Map<string, PlayList>()
+  }
 
-    private _clonePlaylist(playlist: PlayList): PlayList {
-        const clonePlayList = new PlayList()
-        clonePlayList.id = playlist.id
-        clonePlayList.describe = playlist.describe
-        clonePlayList.name = playlist.name
-        clonePlayList.owner = playlist.owner
-        clonePlayList.trackIds = [...playlist.trackIds]
+  private _clonePlaylist(playlist: PlayList): PlayList {
+    const clonePlayList = new PlayList()
+    clonePlayList.id = playlist.id
+    clonePlayList.describe = playlist.describe
+    clonePlayList.name = playlist.name
+    clonePlayList.owner = playlist.owner
+    clonePlayList.trackIds = [...playlist.trackIds]
 
-        return clonePlayList
-    }
-    
-    async create(playlistCreateDto: PlayListCreateDto, userId: string)
-    : Promise<PlayList | undefined> {
-        const playlist = new PlayList()
-        playlist.id = randomUUID()
-        playlist.owner = userId
-        playlist.name = playlistCreateDto.name
-        playlist.describe = playlistCreateDto.describe
-        playlist.trackIds = []
-        this._playLists.set(playlist.id, playlist)
-        return this._clonePlaylist(playlist)
-    }
+    return clonePlayList
+  }
 
-    async get(playListId: string): Promise<PlayList | undefined> {
-        return this._playLists.get(playListId)
-    }
+  async create(playlistCreateDto: PlayListCreateDto, userId: string)
+    : Promise<boolean> {
+    const playlist = new PlayList()
+    playlist.id = randomUUID()
+    playlist.owner = userId
+    playlist.name = playlistCreateDto.name
+    playlist.describe = playlistCreateDto.describe
+    playlist.trackIds = []
+    this._playLists.set(playlist.id, playlist)
+    return true
+  }
 
-    async addTrack(playListId: string, trackId: string): Promise<PlayList | undefined> {
-        const playlist = this._playLists.get(playListId)
-        if (!playlist) return undefined
+  async delete(playListId: string): Promise<boolean> {
+    return this._playLists.delete(playListId)
+  }
 
-        playlist.trackIds.push(trackId)
+  async get(playListId: string): Promise<PlayList> {
+    const playlist = this._playLists.get(playListId)
+    if (!playlist) throw new NotFoundException()
+    return this._clonePlaylist(playlist)
+  }
 
-        return this._clonePlaylist(playlist)
-    }
+  async getByUser(userId: string): Promise<PlayList[]> {
+    const playlist = [...this._playLists.values()]
+    const userPlayList = playlist.filter(p => p.owner == userId)
+    return userPlayList
+  }
 
-    async removeTrack(playListId: string, trackId: string): Promise<PlayList | undefined> {
-        const playlist = this._playLists.get(playListId)
-        if (!playlist) return undefined
+  async addTrack(playListId: string, trackId: string): Promise<boolean> {
+    const playlist = this._playLists.get(playListId)
+    if (!playlist) throw new NotFoundException()
 
-        const index = playlist.trackIds.indexOf(trackId)
-        if (index === -1) return undefined
+    playlist.trackIds.push(trackId)
+    return true
+  }
 
-        playlist.trackIds.splice(index, 1)
-        return this._clonePlaylist(playlist)
-    }
+  async removeTrack(playListId: string, trackId: string): Promise<boolean> {
+    const playlist = this._playLists.get(playListId)
+    if (!playlist) throw new NotFoundException()
 
-    reOrderTrack(fromIndex: number, toIndex: number): Promise<PlayList | undefined> {
-        throw new NotImplementedException()
-    }
+    const index = playlist.trackIds.indexOf(trackId)
+    if (index === -1) throw new NotFoundException()
 
-    reset(playListId: string): Promise<PlayList | undefined> {
-        throw new NotImplementedException()
-    }
+    playlist.trackIds.splice(index, 1)
+    return true
+  }
 
-    delete(playListId: string): Promise<void> {
-        throw new NotImplementedException()
-    }
+  async reOrderTrack(playListId: string, fromIndex: number, toIndex: number)
+  : Promise<boolean> {
+    const playlist = this._playLists.get(playListId)
+    if (!playlist) throw new NotFoundException()
+
+    const trackIds = playlist.trackIds
+
+    if (!Number.isInteger(fromIndex) || !Number.isInteger(toIndex))
+      throw new RangeError()
+
+    if (!trackIds[fromIndex] || !trackIds[toIndex])
+      throw new RangeError()
+  
+    const temp = playlist.trackIds[toIndex]
+    playlist.trackIds[toIndex] = playlist.trackIds[fromIndex]
+    playlist.trackIds[fromIndex] = temp
+
+    return true
+  }
+
+  async reset(playListId: string): Promise<boolean> {
+    const playlist = this._playLists.get(playListId)
+    if(!playlist) throw new NotFoundException()
+
+    playlist.trackIds = []
+    return true
+  }
 }
