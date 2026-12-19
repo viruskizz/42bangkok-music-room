@@ -2,14 +2,15 @@ import { NestFactory } from '@nestjs/core';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { AppModule } from './app.module.js';
 import { ValidationPipe } from '@nestjs/common';
+import { loadEnvFile } from 'node:process';
 
-const ALLOWED_ORIGINS = 'http://localhost:3000,http://191.168.10.82:3000,https://api.api.cadet.in.th,http://574b05503d9e.sn.mynetname.net:3000'
+loadEnvFile();
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
   app.enableCors({
-    origin: process.env.ALLOWED_ORIGINS?.split(',') ?? ALLOWED_ORIGINS.split(','),
+    origin: process.env.ALLOWED_ORIGINS?.split(',') ?? "http://localhost:3000",
     credential: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'Accept']
