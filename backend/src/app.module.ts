@@ -5,6 +5,7 @@ import { RoomsModule } from './rooms/rooms.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { ConfigModule } from '@nestjs/config';
 import { UsersModule } from './users/users.module.js';
+import { DatabaseModule } from './database/database.module.js';
 
 @Module({
   imports: [
@@ -12,8 +13,8 @@ import { UsersModule } from './users/users.module.js';
       isGlobal: true,
       envFilePath: '.env'
     }),
-    RoomsModule, AuthModule, UsersModule,],
-  controllers: [AppController, ],
-  providers: [AppService, ],
+    RoomsModule, AuthModule, UsersModule, DatabaseModule,],
+  controllers: [AppController],
+  providers: [AppService],
 })
 export class AppModule {}

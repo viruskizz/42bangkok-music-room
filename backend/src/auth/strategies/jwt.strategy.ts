@@ -8,8 +8,8 @@ import { UsersService } from "../../users/users.service.js";
 export class JwtStrategy extends PassportStrategy(Strategy) {
 
     constructor (
-        private configService: ConfigService,
-        private usersService: UsersService
+        private readonly configService: ConfigService,
+        private readonly usersService: UsersService
     ) { 
         super({
                 jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
@@ -21,12 +21,12 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
     async validate(payload: {sub: string; username: string}) {
 
-        const user = await this.usersService.findUserById(payload.sub)
+        const user = await this.usersService.findOneById(payload.sub)
 
         if(!user) {
             throw new UnauthorizedException('User not found')
         }
 
-        return user.userResponseSafety()
+        return user
     }
 }

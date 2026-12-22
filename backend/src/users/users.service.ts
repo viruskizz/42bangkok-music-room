@@ -1,26 +1,41 @@
-import { Injectable } from '@nestjs/common';
-import { AuthRegisterDto } from '../auth/dto/auth-register.dto.js';
-import { User } from './User.js';
+import { Injectable, NotFoundException} from '@nestjs/common';
+import { User } from './entities/user.entity.js';
+import { EntityManager, Repository } from 'typeorm'
+import { CreateUserDto } from './dto/create-user.dto.js';
+import { InjectRepository } from '@nestjs/typeorm';
 
 
 @Injectable()
 export class UsersService {
 
-    private _users: User[] = []
+  constructor(
+    @InjectRepository(User)
+    private readonly usersRepository: Repository<User>,
+    private readonly entityManager: EntityManager
+  ) { }
 
-    async createUser(authRegisterDto: AuthRegisterDto)
+  async createUser(createUserDto: CreateUserDto)
     : Promise<User> {
-        const user = new User(authRegisterDto)
-        this._users.push(user) 
-        return user
-    }
+    return await this.entityManager.save(new User(createUserDto))
+  }
 
-    async findUserByEmail(email: string): Promise<User | undefined> {
-        return this._users.find((user)=>user.email === email)
-    }
+  async findOneById(id: string): Promise<User> {
+    const newUser = await this.usersRepository.findOneBy({id})
+    if (!newUser) throw new NotFoundException()
+    return newUser
+  }
 
-    async findUserById(userId: string): Promise<User | undefined> {
-        return this._users.find((user)=>user.id === userId)
-    }
+  async findOneByEmail(email: string): Promise<User> {
+    const newUser = await this.usersRepository.findOneBy({email})
+    if (!newUser) throw new NotFoundException()
+    return newUser
+  }
+
+  async updateRefreshToken(userId: string, refreshToken: string | null): Promise<User> {
+    const user = await this.usersRepository.findOneBy({id: userId})
+    if (!user) throw new NotFoundException()
+    user.refreshToken = refreshToken
+    return await this.entityManager.save(user)
+  }
 
 }

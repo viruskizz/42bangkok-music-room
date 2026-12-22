@@ -19,4 +19,5 @@ export class AuthRegisterDto {
     //     message: "Password must contain at least on uppercase, one lowercase, one number and one special character"
     // })
     password: string
+
 }

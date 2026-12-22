@@ -41,7 +41,7 @@ export class RefreshTokenStrategy
             throw new UnauthorizedException('Refresh token is empty after extraction')
         }
 
-        const user = await this.usersService.findUserById(payload.sub)
+        const user = await this.usersService.findOneById(payload.sub)
         if(!user || !user.refreshToken) {
             throw new UnauthorizedException('Invalid refresh token')
         }
@@ -51,7 +51,7 @@ export class RefreshTokenStrategy
             throw new UnauthorizedException('Refresh token does not match')
         }
 
-        return user.userResponseSafety()
+        return user
     }
 
 }

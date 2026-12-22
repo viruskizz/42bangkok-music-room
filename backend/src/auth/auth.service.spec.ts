@@ -1,43 +1,83 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AuthService } from './auth.service.js';
-import { UsersService } from '../users/users.service.js';
-import { JwtService } from '@nestjs/jwt';
-import { ConfigService } from '@nestjs/config';
+import { Test } from "@nestjs/testing"
+import { AuthService } from "./auth.service.js"
+import { DataSource } from "typeorm"
+import { TypeOrmModule } from "@nestjs/typeorm"
+import { User } from "../users/entities/user.entity.js"
+import { JwtModule } from "@nestjs/jwt"
+import { AuthResponseDto } from "./dto/auth-response.dto.js"
+import { ConfigModule, ConfigService } from "@nestjs/config"
+import { UsersModule } from "../users/users.module.js"
+import { AuthRegisterDto } from "./dto/auth-register.dto.js"
+
 
 describe('AuthService', () => {
-  let service: AuthService;
+  let authService: AuthService
+  let dataSource: DataSource
+  // let usersService: UsersService
 
   beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        ConfigModule.forRoot({
+          isGlobal: true,
+          envFilePath: '.env'
+        }),
+        TypeOrmModule.forRoot({
+          type: 'better-sqlite3',
+          database: ':memory:',
+          entities: [User],
+          synchronize: true,
+          dropSchema: true
+        }),
+        TypeOrmModule.forFeature([User]),
+        JwtModule.registerAsync({
+          inject: [ConfigService],
+          useFactory: (configService: ConfigService) => ({
+            secret: configService.get<string>('JWT_SECRET') ?? 'defaultsecretoflockdoor2026',
+            signOptions: {
+              expiresIn: Number(configService.get<number>('JWT_EXPRIES_IN') || 900)
+            }
+          })
+        }),
+        UsersModule
+      ],
       providers: [
         AuthService,
-        {
-          provide: UsersService,
-          useValue: {}
-        },
-        {
-          provide: JwtService,
-          useValue: {}
-        },
-        {
-          provide: ConfigService,
-          useValue: {}
-        },
-      ],
-    })
-    // .overrideGuard(JwtAuthGuard)
-    // .useValue({
-    //   canActivate(context: ExecutionContext) {
-    //     // context.switchToHttp().getRequest().user = fake_user
-    //     return true
-    //   }
-    // })
-    .compile();
+      ]
+    }).compile()
 
-    service = module.get<AuthService>(AuthService);
-  });
+    authService = moduleRef.get<AuthService>(AuthService);
+    // usersService = moduleRef.get<UsersService>(UsersService);
+    dataSource = moduleRef.get<DataSource>(DataSource)
+  })
 
   it('should be defined', () => {
-    expect(service).toBeDefined();
+    expect(authService).toBeDefined();
   });
-});
+
+  describe('register', () => {
+    it('should register', async() => {
+      const email = "handsome@cadet.in.th"
+      const password = "testpassword"
+
+      const authRegisterDto = new AuthRegisterDto()
+      authRegisterDto.email = email
+      authRegisterDto.password = password
+
+      const res = await authService.register(authRegisterDto)
+
+      expect(res).toBeInstanceOf(AuthResponseDto)
+      expect(res.user.email).eq(email)
+      expect(res.user.id).toBeDefined()
+      expect(res.accessToken).toBeDefined()
+      expect(res.refreshToken).toBeDefined()
+    })
+  })
+
+  afterEach(async () => {
+    if (dataSource?.isInitialized) {
+      await dataSource.destroy()
+    }
+  })
+
+})

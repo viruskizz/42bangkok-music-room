@@ -5,7 +5,6 @@ import { PassportModule } from '@nestjs/passport';
 import { JwtModule } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { UsersModule } from '../users/users.module.js';
-import { UsersService } from '../users/users.service.js';
 import { JwtStrategy } from './strategies/jwt.strategy.js';
 import { RefreshTokenStrategy } from './strategies/refresh-token.strategy.js';
 
@@ -24,6 +23,6 @@ import { RefreshTokenStrategy } from './strategies/refresh-token.strategy.js';
     UsersModule
   ],
   controllers: [AuthController],
-  providers: [AuthService, UsersService, JwtStrategy, RefreshTokenStrategy]
+  providers: [AuthService, JwtStrategy, RefreshTokenStrategy]
 })
 export class AuthModule {}

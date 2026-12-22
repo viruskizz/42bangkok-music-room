@@ -5,5 +5,5 @@ export class Room {
     public genre: string | null
     public owner: string
     public members: Set<string> = new Set<string>()
-    public playlistId: string
+    public trackId: Set<string> = new Set<string>()
 }

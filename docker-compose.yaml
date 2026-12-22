@@ -1,0 +1,40 @@
+services:
+  backend:
+    image: node:24.22.2
+    container_name: backend
+    restart: always
+    depends_on:
+      - postgres
+    ports: 
+      - ${BACKEND_PORT}:${BACKEND_PORT}
+    working_dir: /app
+    volumes: 
+      - ${PWD}/backend:/app
+    command: "npm run start:dev"
+
+  postgres:
+    image: postgres:16-bullseye
+    container_name: postgres
+    hostname: postgres
+    restart: always
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    shm_size: 128mb
+    env_file:
+      - .env
+
+  pgweb:
+    container_name: pgweb
+    restart: always
+    image: sosedoff/pgweb
+    ports: 
+      - "8081:8081" 
+    links: 
+      - postgres:postgres  # my database container is called postgres, not db
+    depends_on:
+      - postgres
+    env_file:
+      - .env
+
+volumes:
+  postgres_data:
