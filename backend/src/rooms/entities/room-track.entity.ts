@@ -14,9 +14,4 @@ export class RoomTrack extends Base {
     type: 'uuid',
   })
   track: string
-
-  @Column({
-    type: 'uuid'
-  })
-  adder: string
 }
