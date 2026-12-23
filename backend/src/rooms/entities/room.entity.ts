@@ -5,7 +5,7 @@ import { Base } from "../../common/entities/base.entity.js"
 
 
 @Entity()
-export class Room extends Base {
+export class Room extends Base<Room> {
 
   @Column()
   name: string
@@ -34,4 +34,9 @@ export class Room extends Base {
 
   @OneToMany(() => RoomTrack, (track) => track.room)
   tracks: RoomTrack[]
+
+  constructor(entity?: Partial<Room>) {
+    super(entity)
+		Object.assign(this, entity);
+	}
 }

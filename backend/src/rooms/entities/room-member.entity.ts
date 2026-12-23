@@ -4,7 +4,7 @@ import { Base } from "../../common/entities/base.entity.js"
 
 
 @Entity()
-export class RoomMember extends Base {
+export class RoomMember extends Base<RoomMember> {
 
 	@ManyToOne(() => Room, (room) => room.members)
   room: Room
@@ -14,4 +14,9 @@ export class RoomMember extends Base {
 		unique: true
 	})
   member: string
+
+  constructor(entity?: Partial<RoomMember>) {
+    super(entity)
+		Object.assign(this, entity);
+	}
 }

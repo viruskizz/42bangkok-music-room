@@ -1,8 +1,8 @@
-import { Column, CreateDateColumn, PrimaryGeneratedColumn, 
+import { Column, CreateDateColumn, DeleteDateColumn, PrimaryGeneratedColumn, 
   UpdateDateColumn } from "typeorm"
 
 
-export abstract class Base {
+export abstract class Base<T>{
   @PrimaryGeneratedColumn('uuid')
   id: string
 
@@ -22,4 +22,18 @@ export abstract class Base {
     type: 'uuid'
   })
   updatedBy: string
+
+  @DeleteDateColumn()
+  deletedAt: Date | null
+
+  @Column({
+    type: 'uuid',
+    nullable: true,
+    default: null
+  })
+  deletedBy: string | null
+
+  constructor(entity?: Partial<T>) {
+		Object.assign(this, entity);
+	}
 }

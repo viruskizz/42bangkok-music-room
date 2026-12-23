@@ -48,7 +48,11 @@ describe('AuthService', () => {
 
     authService = moduleRef.get<AuthService>(AuthService);
     // usersService = moduleRef.get<UsersService>(UsersService);
-    dataSource = moduleRef.get<DataSource>(DataSource)
+      afterEach(async () => {
+    if (dataSource?.isInitialized) {
+      await dataSource.destroy()
+    }
+  })
   })
 
   it('should be defined', () => {

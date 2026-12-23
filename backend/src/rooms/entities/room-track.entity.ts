@@ -5,7 +5,7 @@ import { Base } from "../../common/entities/base.entity.js"
 
 @Entity()
 @Unique(['room', 'track'])
-export class RoomTrack extends Base {
+export class RoomTrack extends Base<RoomTrack> {
 
   @ManyToOne(() => Room, (room) => room.tracks)
   room: Room
@@ -14,4 +14,9 @@ export class RoomTrack extends Base {
     type: 'uuid',
   })
   track: string
+
+  constructor(entity?: Partial<RoomTrack>) {
+    super(entity)
+		Object.assign(this, entity);
+	}
 }
