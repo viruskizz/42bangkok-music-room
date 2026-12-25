@@ -18,7 +18,10 @@ export class User {
     })
     refreshToken: string|null
 
-    constructor(user: Partial<User>) {
-        Object.assign(this, user)
+    static create(email: string, password: string): User {
+        const user = new User
+        user.email = email
+        user.password = password
+        return user
     }
 }

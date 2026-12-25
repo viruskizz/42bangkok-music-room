@@ -1,39 +1,34 @@
-import { Column, CreateDateColumn, DeleteDateColumn, PrimaryGeneratedColumn, 
+import { Column, ColumnType, CreateDateColumn, 
+  DeleteDateColumn, PrimaryGeneratedColumn, 
   UpdateDateColumn } from "typeorm"
 
+function getTimestampColumnType(): ColumnType {
+  const dialect = process.env.DB_DIALECT ?? process.env.DB_TYPE;
+  if (dialect === 'sqlite' || dialect === 'better-sqlite3') {
+    return 'datetime';
+  }
+  return 'timestamptz';
+}
 
-export abstract class Base<T>{
+export abstract class Base{
   @PrimaryGeneratedColumn('uuid')
   id: string
 
-  @CreateDateColumn()
+  @CreateDateColumn({type: getTimestampColumnType()})
   createdAt: Date
 
-  @Column({
-    type: 'uuid',
-    update: false
-  })
+  @Column({type: 'uuid', update: false})
   createdBy: string
 
-  @UpdateDateColumn()
+  @UpdateDateColumn({type: getTimestampColumnType()})
   updatedAt: Date
 
-  @Column({
-    type: 'uuid'
-  })
+  @Column({type: 'uuid'})
   updatedBy: string
 
-  @DeleteDateColumn()
+  @DeleteDateColumn({type: getTimestampColumnType(), nullable: true, default: null})
   deletedAt: Date | null
 
-  @Column({
-    type: 'uuid',
-    nullable: true,
-    default: null
-  })
+  @Column({type: 'uuid', nullable: true, default: null})
   deletedBy: string | null
-
-  constructor(entity?: Partial<T>) {
-		Object.assign(this, entity);
-	}
 }

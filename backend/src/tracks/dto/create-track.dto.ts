@@ -40,8 +40,4 @@ export class CreateTrackDto {
   })
   @IsUrl({ protocols: ['https', 'http'], require_protocol: true })
   src: string;
-
-  constructor(dto: Partial<CreateTrackDto>) {
-    Object.assign(this, dto);
-  }
 }

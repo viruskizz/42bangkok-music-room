@@ -12,9 +12,4 @@ export class ResponseUserDto {
     example: "handsome_cadet@cadet.in.th"
   })
   email: string
-
-  @ApiProperty({
-    description: "Refresh token"
-  })
-  refreshToken: string
 }

@@ -1,8 +1,7 @@
 import { ApiProperty } from "@nestjs/swagger"
 import { ResponseBaseDto } from "../../common/dto/response-base.dto.js"
 
-export class ResponseTrackDto
-  extends ResponseBaseDto<ResponseTrackDto> {
+export class ResponseTrackDto extends ResponseBaseDto {
 
   @ApiProperty({description: "Track title", example:"Hotel California"})
   title: string
@@ -18,9 +17,4 @@ export class ResponseTrackDto
 
   @ApiProperty({description: "Track url", example: 'https://www.youtube.com/watch?v=dLl4PZtxia8'})
   src: string
-
-  constructor(dto: Partial<ResponseTrackDto>) {
-    super(dto)
-    Object.assign(this, dto);
-  }
 }
