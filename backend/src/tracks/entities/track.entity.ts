@@ -3,7 +3,7 @@ import { Base } from "../../common/entities/base.entity.js"
 
 
 @Entity()
-export class Track extends Base<Track> {
+export class Track extends Base {
 
 	@Column({ type: 'text' })
 	title: string
@@ -20,8 +20,18 @@ export class Track extends Base<Track> {
   @Column({ type: 'text' })
   src: string
 
-	constructor(entity: Partial<Track>) {
-		super(entity)
-    Object.assign(this, entity);
+  static create (userId: string, 
+    data: {title: string, src: string, auther?: string, 
+      genre?: string, durationMs?: number})
+  : Track {
+    let track = new Track()
+    track.createdBy = userId
+    track.updatedBy = userId
+    track.title = data.title
+    track.src = data.src
+    track.author = data.auther ?? null
+    track.genre = data.genre ?? null
+    track.durationMs = data.durationMs ?? null
+    return track
   }
 }

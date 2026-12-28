@@ -16,20 +16,35 @@ export class TracksService {
     private readonly entityManager: EntityManager
   ) { }
 
+  private _toResponse(track: Track)
+  : ResponseTrackDto{
+    const resDto = new ResponseTrackDto()
+    resDto.id = track.id
+    resDto.createdAt = track.createdAt
+    resDto.createdBy = track.createdBy
+    resDto.updatedAt = track.updatedAt
+    resDto.updatedBy = track.updatedBy
+    resDto.title = track.title
+    resDto.author = track.author
+    resDto.genre = track.genre
+    resDto.durationMs = track.durationMs
+    resDto.src = track.src
+    return resDto
+  }
+
   async create(userId: string, createTrackDto: CreateTrackDto)
   : Promise<ResponseTrackDto> {
     try {
-      const track = new Track({
-        title: createTrackDto.title,
-        author: createTrackDto.author ?? null,
-        genre: createTrackDto.genre ?? null,
-        durationMs: createTrackDto.durationMs ?? null,
-        src: createTrackDto.src,
-        createdBy: userId,
-        updatedBy: userId,
-      })
-      const newTrack = await this.entityManager.save(track)
-      return new ResponseTrackDto(newTrack)
+      const newTrack = new Track()
+        newTrack.title = createTrackDto.title,
+        newTrack.author = createTrackDto.author ?? null
+        newTrack.genre = createTrackDto.genre ?? null
+        newTrack.durationMs = createTrackDto.durationMs ?? null
+        newTrack.src = createTrackDto.src
+        newTrack.createdBy = userId
+        newTrack.updatedBy = userId
+      const track = await this.entityManager.save(newTrack)
+      return this._toResponse(track)
     } catch(error: unknown) {
       if (error instanceof QueryFailedError) {
         throw new BadRequestException()
@@ -41,17 +56,13 @@ export class TracksService {
 
   async findAll(): Promise<ResponseTrackDto[]> {
     const tracks = await this.trackRepository.find();
-    const response: ResponseTrackDto[] = []
-    for (let track of tracks) {
-      response.push(new ResponseTrackDto(track))
-    }
-    return response
+    return tracks.map((track) => this._toResponse(track))
   }
 
   async findOne(id: string): Promise<ResponseTrackDto> {
     const track = await this.trackRepository.findOneBy({id})
     if (!track) throw new NotFoundException()
-    return new ResponseTrackDto(track)
+    return this._toResponse(track)
   }
 
   async update(id: string, updateTrackDto: UpdateTrackDto, userId: string)
@@ -66,7 +77,7 @@ export class TracksService {
     track.updatedBy = userId
 
     const trackUpdate = await this.entityManager.save(track)
-    return new ResponseTrackDto(trackUpdate)
+    return this._toResponse(trackUpdate)
   }
 
   async remove(id: string, userId: string): Promise<void> {

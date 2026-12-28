@@ -2,13 +2,13 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ExecutionContext } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
-import { RoomCreateDto } from '../src/rooms/dto/room-create.dto.js';
+import { RoomCreateDto } from '../src/rooms/dto/create-room.dto.js';
 import { JwtAuthGuard } from '../src/auth/guards/jwt-auth.guard.js';
 import { RoomsController } from '../src/rooms/rooms.controller.js';
-import { RoomsService } from '../src/rooms/rooms.service.js';
+import { RoomsService } from '../src/rooms/services/rooms.service.js';
 import { I_ROOMS_REPOSITORY, IRoomsRepository } from '../src/rooms/repositories/rooms.repository.js';
 import { InMemoryRoomsRepository } from '../src/rooms/repositories/in-memory-rooms.repository.js';
-import { RoomUpdateDto } from '../src/rooms/dto/room-update.dto.js';
+import { RoomUpdateDto } from '../src/rooms/dto/update-room.js';
 import { RoomResponseDto } from '../src/rooms/dto/room-response.dto.js';
 
 

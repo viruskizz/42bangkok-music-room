@@ -43,7 +43,7 @@ describe('TracksService', () => {
     const src = "https://www.youtube.com/watch?v=dLl4PZtxia8"
 
     beforeEach(async () => {
-      createTrackDto = new CreateTrackDto({})
+      createTrackDto = new CreateTrackDto()
     })
 
     it('should create track', async () => {
@@ -76,12 +76,10 @@ describe('TracksService', () => {
 
     beforeEach(async () => {
       for (let i = 1; i <= 3; i++) {
-        tracks.push(
-          await service.create(
-            `user-uuid-00${i}`,
-            new CreateTrackDto(
-              { title: `title-${i}`, src: `src-${i}` }
-            )))
+        const dto = new CreateTrackDto()
+        dto.title = `title-${i}`
+        dto.src = `src-${i}`
+        tracks.push(await service.create(`user-uuid-00${i}`, dto))
       }
     })
 
@@ -93,6 +91,8 @@ describe('TracksService', () => {
       expect(track.src).eq(tracks[0].src)
       expect(track.createdBy).eq(tracks[0].createdBy)
       expect(track.createdAt).toEqual(tracks[0].createdAt)
+      expect(track.updatedBy).eq(tracks[0].updatedBy)
+      expect(track.updatedAt).toEqual(tracks[0].updatedAt)
     })
 
     it('should error not found', async () => {
@@ -116,12 +116,10 @@ describe('TracksService', () => {
 
     beforeEach(async () => {
       for (let i = 1; i <= 3; i++) {
-        tracks.push(
-          await service.create(
-            `user-uuid-00${i}`,
-            new CreateTrackDto(
-              { title: `title-${i}`, src: `src-${i}` }
-            )))
+        const dto = new CreateTrackDto()
+        dto.title = `title-${i}`
+        dto.src = `src-${i}`
+        tracks.push(await service.create(`user-uuid-00${i}`, dto))
       }
     })
 
@@ -152,12 +150,10 @@ describe('TracksService', () => {
 
     beforeEach(async () => {
       for (let i = 1; i <= 3; i++) {
-        tracks.push(
-          await service.create(
-            `user-uuid-00${i}`,
-            new CreateTrackDto(
-              { title: `title-${i}`, src: `src-${i}` }
-            )))
+        const dto = new CreateTrackDto()
+        dto.title = `title-${i}`
+        dto.src = `src-${i}`
+        tracks.push(await service.create(`user-uuid-00${i}`, dto))
       }
     })
 

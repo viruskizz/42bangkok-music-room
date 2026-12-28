@@ -8,15 +8,25 @@ import { RoomTrack } from './entities/room-track.entity.js';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { UsersModule } from '../users/users.module.js';
 import { RoomsMembersService } from './services/rooms-members.service.js';
+import { RoomsTracksService } from './services/rooms-tracks.service.js';
+import { DEFAULT_ROOM_TRACKS_OPTIONS, ROOM_TRACKS_OPTIONS } from './services/rooms-tracks-token.js';
 
 
 @Module({
-    imports: [
-        TypeOrmModule.forFeature([Room, RoomMember, RoomTrack]),
-        TracksModule,
-        UsersModule
-    ],
-    controllers: [RoomsController],
-    providers: [RoomsService, RoomsMembersService]
+  imports: [
+    TypeOrmModule.forFeature([Room, RoomMember, RoomTrack]),
+    TracksModule,
+    UsersModule
+  ],
+  controllers: [RoomsController],
+  providers: [
+    RoomsService,
+    RoomsMembersService,
+    RoomsTracksService,
+    {
+      provide: ROOM_TRACKS_OPTIONS,
+      useValue: DEFAULT_ROOM_TRACKS_OPTIONS
+    }
+  ]
 })
-export class RoomsModule {}
+export class RoomsModule { }
