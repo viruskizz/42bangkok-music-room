@@ -26,7 +26,7 @@ export class Room extends Base {
   @OneToMany(() => RoomMember, (member) => member.room, {cascade: ['soft-remove', 'remove'], eager: true},)
   members: RoomMember[]
 
-  @OneToMany(() => RoomTrack, (track) => track.room)
+  @OneToMany(() => RoomTrack, (track) => track.room, {cascade: ['soft-remove', 'remove'], eager: true})
   tracks: RoomTrack[]
 
   static create(userId: string, data: {title: string, description?: string, genre?: string})

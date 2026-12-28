@@ -30,7 +30,7 @@ export class RoomsMembersService {
   }
 
   async leave(roomId: string, userId: string): Promise<void> {
-    const member = await this.memberRepository.findOneBy({member: userId, roomId})
+    const member = await this.memberRepository.findOneBy({memberId: userId, roomId})
     if (!member) throw new NotFoundException()
     await this.memberRepository.softRemove(member)
   }

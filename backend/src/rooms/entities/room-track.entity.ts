@@ -17,7 +17,7 @@ export class RoomTrack extends Base {
   @Column({type: 'uuid'})
   roomId: string;
   
-  @ManyToOne(() => Room, (room) => room.tracks)
+  @ManyToOne(() => Room, (room) => room.tracks, {nullable: false})
   room: Relation<Room>
 
   @Column({type: 'int'})

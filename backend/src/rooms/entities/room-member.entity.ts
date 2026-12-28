@@ -4,14 +4,14 @@ import { Base } from "../../common/entities/base.entity.js"
 
 
 @Entity()
-@Index('UQ_room_member_active', ['member'], {
+@Index('UQ_room_member_active', ['memberId'], {
   unique: true,
   where: '"deletedAt" IS NULL',
 })
 export class RoomMember extends Base {
 
   @Column({type: 'uuid'})
-  member: string
+  memberId: string
 
   @Column({type: 'uuid', nullable: false})
   roomId: string
@@ -23,7 +23,7 @@ export class RoomMember extends Base {
     const roomMember = new RoomMember()
     roomMember.createdBy = userId
     roomMember.updatedBy = userId
-    roomMember.member = userId
+    roomMember.memberId = userId
     roomMember.roomId = roomId
     return roomMember
   }
