@@ -4,7 +4,7 @@ import { FindOptionsWhere, QueryFailedError, Repository } from 'typeorm';
 import { Room } from '../entities/room.entity.js';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ResponseRoomDto } from '../dto/response-room.dto.js';
-import { UpdateRoomDto } from '../dto/update-room.js';
+import { UpdateRoomDto } from '../dto/update-room.dto.js';
 import { QueryRoomDto } from '../dto/query-room.dto.js';
 import { UsersService } from '../../users/users.service.js';
 import { RoomsMembersService } from './rooms-members.service.js';

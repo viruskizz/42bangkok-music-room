@@ -5,7 +5,7 @@ import { RoomsService } from '../services/rooms.service.js';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard.js';
 import { GetUser } from '../../common/decorators/get-user.decorator.js';
 import { ResponseRoomDto } from '../dto/response-room.dto.js';
-import { UpdateRoomDto } from '../dto/update-room.js';
+import { UpdateRoomDto } from '../dto/update-room.dto.js';
 import { QueryRoomDto } from '../dto/query-room.dto.js';
 
 

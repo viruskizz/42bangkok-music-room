@@ -12,7 +12,7 @@ import { RoomMember } from '../entities/room-member.entity.js';
 import { RoomTrack } from '../entities/room-track.entity.js';
 import { CreateRoomDto } from '../dto/create-room.dto.js';
 import { ResponseRoomDto } from '../dto/response-room.dto.js';
-import { UpdateRoomDto } from '../dto/update-room.js';
+import { UpdateRoomDto } from '../dto/update-room.dto.js';
 import { QueryRoomDto } from '../dto/query-room.dto.js';
 import { UsersService } from '../../users/users.service.js';
 import { RoomsMembersService } from './rooms-members.service.js';

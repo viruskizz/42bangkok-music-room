@@ -1,387 +1,276 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication, ExecutionContext } from '@nestjs/common';
+import { INestApplication, ExecutionContext, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
-import { RoomCreateDto } from '../src/rooms/dto/create-room.dto.js';
 import { JwtAuthGuard } from '../src/auth/guards/jwt-auth.guard.js';
-import { RoomsController } from '../src/rooms/rooms.controller.js';
+import { RoomsController } from '../src/rooms/controllers/rooms.controller.js';
 import { RoomsService } from '../src/rooms/services/rooms.service.js';
-import { I_ROOMS_REPOSITORY, IRoomsRepository } from '../src/rooms/repositories/rooms.repository.js';
-import { InMemoryRoomsRepository } from '../src/rooms/repositories/in-memory-rooms.repository.js';
-import { RoomUpdateDto } from '../src/rooms/dto/update-room.js';
-import { RoomResponseDto } from '../src/rooms/dto/room-response.dto.js';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { Room } from '../src/rooms/entities/room.entity.js';
+import { RoomMember } from '../src/rooms/entities/room-member.entity.js';
+import { RoomTrack } from '../src/rooms/entities/room-track.entity.js';
+import { User } from '../src/users/entities/user.entity.js';
+import { Track } from '../src/tracks/entities/track.entity.js';
+import { DataSource } from 'typeorm';
+import { CreateRoomDto } from '../src/rooms/dto/create-room.dto.js';
+import { UsersModule } from '../src/users/users.module.js';
+import { TracksModule } from '../src/tracks/tracks.module.js';
+import { RoomsMembersService } from '../src/rooms/services/rooms-members.service.js';
+import { RoomsTracksService } from '../src/rooms/services/rooms-tracks.service.js';
+import { ResponseRoomDto } from '../src/rooms/dto/response-room.dto.js';
+import { UpdateRoomDto } from '../src/rooms/dto/update-room.dto.js';
 
 
 describe('RoomsController (e2e)', () => {
   let app: INestApplication<App>;
-  let service: RoomsService;
-  let repo: IRoomsRepository
+  let dataSource: DataSource;
+  let activeUserId: string;
 
-  let activeUserId: string = 'test-user'
 
   beforeEach(async () => {
-    activeUserId = 'test-user'
     const moduleFixture: TestingModule = await Test.createTestingModule({
+      imports: [
+        TypeOrmModule.forRoot({
+          type: 'better-sqlite3',
+          database: ':memory:',
+          entities: [Room, RoomMember, RoomTrack, User, Track],
+          synchronize: true,
+          dropSchema: true
+        }),
+        TypeOrmModule.forFeature([Room, RoomMember, RoomTrack, User, Track]),
+        UsersModule,
+        TracksModule,  
+      ],
       controllers: [RoomsController],
       providers: [
-        RoomsService,
-        {
-          provide: I_ROOMS_REPOSITORY,
-          useClass: InMemoryRoomsRepository
-        }
+        RoomsService, RoomsMembersService, RoomsTracksService
       ]
     })
-      .overrideGuard(JwtAuthGuard)
-      .useValue({
-        canActivate(context: ExecutionContext) {
-          context.switchToHttp().getRequest().user = { id: activeUserId }
-          return true
-        }
-      })
-      .compile();
+    .overrideGuard(JwtAuthGuard)
+    .useValue({
+      canActivate(context: ExecutionContext) {
+        context.switchToHttp().getRequest().user = { id: activeUserId }
+        return true
+      }
+    })
+    .compile();
 
     app = moduleFixture.createNestApplication();
-    repo = moduleFixture.get<IRoomsRepository>(I_ROOMS_REPOSITORY)
-    service = moduleFixture.get<RoomsService>(RoomsService)
+    dataSource = moduleFixture.get<DataSource>(DataSource);
+
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+        transformOptions: {
+          enableImplicitConversion: true
+        }
+      })
+    )
+
     await app.init();
   });
 
   describe('/rooms (POST)', () => {
 
+    let user: User
+
+    beforeEach(async() => {
+      user = await dataSource.getRepository<User>(User)
+        .save(User.create('user@testing.abc', 'password'))
+      activeUserId = user.id
+    })
+
     it('should created room success', () => {
-      const roomCreateDto = new RoomCreateDto()
-      roomCreateDto.name = "Hello 42Bangkok"
+      const createRoomDto = new CreateRoomDto()
+      createRoomDto.title = "42Bangkok"
+      
       return request(app.getHttpServer())
-        .post('/rooms').send(roomCreateDto)
+        .post('/rooms').send(createRoomDto)
         .expect(201)
         .expect(res => {
-          expect(res.body.name).eq(roomCreateDto.name)
-        })
-    });
-
-    it('should error Conflict with user already in some room', async () => {
-      const roomCreateDto = new RoomCreateDto()
-      roomCreateDto.name = "test room name"
-      await repo.create(activeUserId, roomCreateDto)
-
-      return request(app.getHttpServer())
-        .post('/rooms').send(roomCreateDto)
-        .expect(409)
-    })
-  })
-
-  describe('/rooms (PATCH)', () => {
-
-    let existingRoomResponse: RoomResponseDto
-    let roomCreateDto: RoomCreateDto
-    let roomUpdate: RoomUpdateDto
-
-    beforeEach(async () => {
-      roomCreateDto = new RoomCreateDto()
-      roomCreateDto.name = "test room name"
-      await request(app.getHttpServer())
-        .post('/rooms').send(roomCreateDto)
-        .expect(201)
-        .expect(res => {
-          expect(res.body.name).eq(roomCreateDto.name)
-          existingRoomResponse = res.body
+          const room: ResponseRoomDto = res.body
+          expect(room.title).eq(createRoomDto.title)
+          expect(room.owner).eq(user.id)
+          expect(room.members).length(1)
+          expect(room.members[0].id).eq(user.id)
+          expect(room.tracks).length(0)
         })
     })
 
-    it('should update', async () => {
-      roomUpdate = new RoomUpdateDto()
-      const updateName = "test name update"
-      roomUpdate.name = updateName
-
+    it('should error Dto', async() => {
+      const createRoomDto = new CreateRoomDto()
+      
       return request(app.getHttpServer())
-        .patch(`/rooms/${existingRoomResponse.id}`).send(roomUpdate)
-        .expect(200)
-        .expect(res => {
-          expect(res.body.name).eq(updateName)
-        })
+        .post('/rooms').send(createRoomDto)
+        .expect(400)
     })
 
-    it('should error not found', async () => {
-      roomUpdate = new RoomUpdateDto()
-      const updateName = "test name update"
-      roomUpdate.name = updateName
-
+    it('should error User not found', async() => {
+      const createRoomDto = new CreateRoomDto()
+      createRoomDto.title = "42Bangkok"
+      activeUserId = 'fake-user-uuid'
+      
       return request(app.getHttpServer())
-        .patch(`/rooms/fake-room-uuid`).send(roomUpdate)
+        .post('/rooms').send(createRoomDto)
         .expect(404)
     })
 
-    it('should error forbidden', async () => {
-      roomUpdate = new RoomUpdateDto()
-      const updateName = "test name update"
-      roomUpdate.name = updateName
-      activeUserId = 'new-user-uuid'
-
-      await request(app.getHttpServer())
-        .patch(`/rooms/${existingRoomResponse.id}`).send(roomUpdate)
-        .expect(403)
-    })
-
-  })
-
-  describe('/rooms (GET)', () => {
-
-    let existingRoomResponse: RoomResponseDto
-    let roomCreateDto: RoomCreateDto
-
-    beforeEach(async () => {
-      roomCreateDto = new RoomCreateDto()
-      roomCreateDto.name = "test room name"
-      await request(app.getHttpServer())
-        .post('/rooms').send(roomCreateDto)
-        .expect(201)
-        .expect(res => {
-          expect(res.body.name).eq(roomCreateDto.name)
-          existingRoomResponse = res.body
-        })
-    })
-
-    it('should get room', async () => {
-
-      return request(app.getHttpServer())
-        .get(`/rooms/${existingRoomResponse.id}`)
-        .expect(200)
-        .expect(res => {
-          expect(res.body.id).eq(existingRoomResponse.id)
-          expect(res.body.name).eq(roomCreateDto.name)
-        })
-    })
-
-    it('should error not found', async () => {
-
-      return request(app.getHttpServer())
-        .get(`/rooms/fake-room-uuid`)
-        .expect(404)
-    })
-  })
-
-  describe('/rooms (GET ? Query)', () => {
-
-    const user1 = 'user_uuid_1'
-    const user2 = 'user_uuid_2'
-    const user3 = 'user_uuid_3'
-    const user4 = 'user_uuid_4'
-    const user5 = 'user_uuid_5'
-
-    const datas = [
-      {
-        owner: user1,
-        name: 'Room of user1',
-        genre: 'Rock'
-      },
-      {
-        owner: user2,
-        name: 'Room of user2',
-        genre: 'Pop'
-      },
-      {
-        owner: user3,
-        name: 'Room of user3',
-      },
-      {
-        owner: user5,
-        name: 'Room of user3',
-        genre: 'Pop'
-      }
-    ]
-
-    beforeEach(async () => {
-      for (let data of datas) {
-        const roomCreate = new RoomCreateDto()
-        roomCreate.name = data.name
-        roomCreate.genre = data?.genre
-        await repo.create(data.owner, roomCreate)
-      }
-    })
-
-    it('should found room with query by user', async () => {
-      await request(app.getHttpServer())
-        .get(`/rooms?member=${user1}`)
-        .expect(200)
-        .expect(res => {
-          const rooms: RoomResponseDto[] = [...res.body]
-          expect(rooms).length(1)
-          expect(rooms[0].owner).eq(user1)
-          expect(rooms[0].members).include(user1)
-        })
-    })
-
-    it('should empty when member not found', async () => {
-      await request(app.getHttpServer())
-        .get(`/rooms?member=${user4}`)
-        .expect(200)
-        .expect(res => expect(res.body).length(0))
-    })
-
-    it('should empty when genre not found', async () => {
-      await request(app.getHttpServer())
-        .get(`/rooms?genre=Dance`)
-        .expect(200)
-        .expect(res => expect(res.body).length(0))
-    })
-
-    it('should get room by genre', async () => {
-      await request(app.getHttpServer())
-        .get(`/rooms?genre=Pop`)
-        .expect(200)
-        .expect(res => {
-          expect(res.body).length(2)
-          expect(res.body[1].owner).eq(user5)
-        })
-    })
-  })
-
-  describe('/rooms/:id/join (POST)', () => {
-
-    let roomCreateDto: RoomCreateDto
-    let existingRoom: RoomResponseDto
-
-    beforeEach(async () => {
-      roomCreateDto = new RoomCreateDto()
-      roomCreateDto.name = "test room name"
-      await request(app.getHttpServer())
-        .post('/rooms').send(roomCreateDto)
-        .expect(201)
-        .expect(res => {
-          expect(res.body.name).eq(roomCreateDto.name)
-          existingRoom = res.body
-        })
-    })
-
-    it('should error conflict because join user is owner', async () => {
-      await request(app.getHttpServer())
-        .post(`/rooms/${existingRoom.id}/join`)
-        .expect(409)
-    })
-
-    it('should join room', async () => {
-
-      activeUserId = 'new-user-uuid'
-
-      await request(app.getHttpServer())
-        .post(`/rooms/${existingRoom.id}/join`)
-        .expect(200)
-    })
-
-    it('should error not found with wrong room id', async () => {
-      activeUserId = 'new-user-uuid'
+    it('should error duplicate', async() => {
+      const createRoomDto = new CreateRoomDto()
+      createRoomDto.title = "42Bangkok"
       
       await request(app.getHttpServer())
-        .post(`/rooms/wrong-room-id/join`)
-        .expect(404)
-    })
-
-    it('shoud error external', async () => {
-      activeUserId = 'new-user-uuid'
-      vi.spyOn(repo, 'join').mockResolvedValue(undefined)
-
-      await request(app.getHttpServer())
-        .post(`/rooms/${existingRoom.id}/join`)
-        .expect(500)
-    })
-  })
-
-  describe('/rooms/:id/leave (POST)', () => {
-    let roomCreateDto: RoomCreateDto
-    let existingRoom: RoomResponseDto
-
-    beforeEach(async () => {
-      roomCreateDto = new RoomCreateDto()
-      roomCreateDto.name = "test room name"
-      await request(app.getHttpServer())
-        .post('/rooms').send(roomCreateDto)
+        .post('/rooms').send(createRoomDto)
         .expect(201)
-        .expect(res => {
-          expect(res.body.name).eq(roomCreateDto.name)
-          existingRoom = res.body
-        })
-    })
-
-    it('should leave room successed with status 204', async () => {
+      
       await request(app.getHttpServer())
-        .post(`/rooms/${existingRoom.id}/leave`)
-        .expect(204)
-    })
-
-    it('should error conflict if user not is member', async () => {
-
-      activeUserId = 'new-user-uuid'
-
-      await request(app.getHttpServer())
-        .post(`/rooms/${existingRoom.id}/leave`)
+        .post('/rooms').send(createRoomDto)
         .expect(409)
     })
+  })
 
-    it('should error not found with wrong room id', async () => {
+  describe('/rooms (Patch)', () => {
+    let user: User
+    let createRoomDto = new CreateRoomDto()
+    let room: ResponseRoomDto
 
+    beforeEach(async() => {
+      user = await dataSource.getRepository<User>(User)
+        .save(User.create('user@testing.abc', 'password'))
+      activeUserId = user.id
+
+      createRoomDto.title = "42Bangkok"
       await request(app.getHttpServer())
-        .post(`/rooms/wrong-room-uuid/leave`)
-        .expect(404)
+        .post('/rooms').send(createRoomDto)
+        .expect(201)
+        .expect(res => room = res.body)
     })
 
-    it('should internal error', async () => {
-
-      vi.spyOn(repo, 'leave').mockResolvedValue(undefined)
+    it('should update', async() => {
+      createRoomDto.title = "Update title"
+      createRoomDto.genre = "Rock"
 
       await request(app.getHttpServer())
-        .post(`/rooms/${existingRoom.id}/leave`)
-        .expect(500)
+        .patch(`/rooms/${room?.id}`).send(createRoomDto)
+        .expect(200)
+        .expect(res => {
+          const room: ResponseRoomDto = res.body
+          expect(room.title).eq("Update title")
+          expect(room.genre).eq("Rock")
+        })
+    })
+
+    it('should error Dto', async() => {
+      await request(app.getHttpServer())
+        .patch(`/rooms/${room?.id}`).send(new UpdateRoomDto())
+        .expect(400)
+    })
+
+    it('should error not found room', async() => {
+      const updateRoomDto = new UpdateRoomDto()
+      updateRoomDto.title = 'update room'
+      await request(app.getHttpServer())
+        .patch(`/rooms/room?id`).send(updateRoomDto)
+        .expect(404)
+    })
+  })
+
+  describe('/rooms/{id} (Get)', () => {
+    let user: User
+    let createRoomDto = new CreateRoomDto()
+    let room: ResponseRoomDto
+
+    beforeEach(async() => {
+      user = await dataSource.getRepository<User>(User)
+        .save(User.create('user@testing.abc', 'password'))
+      activeUserId = user.id
+
+      createRoomDto.title = "42Bangkok"
+      await request(app.getHttpServer())
+        .post('/rooms').send(createRoomDto)
+        .expect(201)
+        .expect(res => room = res.body)
+    })
+
+    it('should get room', async() => {
+      await request(app.getHttpServer())
+        .get(`/rooms/${room.id}`)
+        .expect(200)
+    })
+
+    it('should error not found', async() => {
+      await request(app.getHttpServer())
+        .get(`/rooms/room`)
+        .expect(404)
+    })
+  })
+
+  describe('/rooms (Get)', () => {
+    it('should return empty', async() => {
+      let user = await dataSource.getRepository<User>(User)
+        .save(User.create('user@testing.abc', 'password'))
+      activeUserId = user.id
+      await request(app.getHttpServer())
+        .get('/rooms')
+        .expect(200)
+        .expect(res => {
+          expect(res.body).length(0)
+        })
     })
 
   })
 
-  describe('/rooms/:id (DELETE)', () => {
+  describe('/rooms/{id} (Delete)', () => {
+    let user: User
+    let createRoomDto: CreateRoomDto
+    let room: Room
 
-    let roomCreateDto: RoomCreateDto
-    let existingRoom: RoomResponseDto
+    beforeEach(async() => {
+      user = await dataSource.getRepository<User>(User)
+        .save(User.create('user@testing.abc', 'password'))
+      activeUserId = user.id
 
-    beforeEach(async () => {
-      roomCreateDto = new RoomCreateDto()
-      roomCreateDto.name = "test room name"
+      createRoomDto = new CreateRoomDto()
+      createRoomDto.title = "42Bangkok"
       await request(app.getHttpServer())
-        .post('/rooms').send(roomCreateDto)
+        .post('/rooms').send(createRoomDto)
         .expect(201)
-        .expect(res => {
-          expect(res.body.name).eq(roomCreateDto.name)
-          existingRoom = res.body
-        })
+        .expect(res => room = res.body)
     })
 
-    it('should delete room', async () => {
+    it('should delete', async() => {
       await request(app.getHttpServer())
-        .delete(`/rooms/${existingRoom.id}`)
+        .delete(`/rooms/${room.id}`)
         .expect(204)
+
+      const roomRemove = await dataSource.getRepository<Room>(Room)
+        .findOne({where: {id: room.id}, withDeleted: true})
+      expect(roomRemove!.id).eq(room.id)
     })
 
-    it('should error not found', async () => {
-      await request(app.getHttpServer())
-        .delete(`/rooms/fake-room-uuid`)
-        .expect(404)
-    })
-
-    it('should error forbidden', async () => {
-      activeUserId = 'new-user-uuid'
+    it('should error forbidden', async() => {
+      let newUser = await dataSource.getRepository<User>(User)
+        .save(User.create('new-user@testing.abc', 'password'))
+      activeUserId = newUser.id
 
       await request(app.getHttpServer())
-        .delete(`/rooms/${existingRoom.id}`)
+        .delete(`/rooms/${room.id}`)
         .expect(403)
     })
 
-    it('should error internal', async () => {
-      vi.spyOn(repo, 'delete').mockResolvedValue(false)
-
+    it('should error not found room', async() => {
       await request(app.getHttpServer())
-        .delete(`/rooms/${existingRoom.id}`)
-        .expect(500)
+        .delete(`/rooms/{room.id}`)
+        .expect(404)
     })
   })
 
   afterEach(async () => {
     await app.close();
+    if (dataSource?.isInitialized) {
+      await dataSource.destroy()
+    }
   });
 });
