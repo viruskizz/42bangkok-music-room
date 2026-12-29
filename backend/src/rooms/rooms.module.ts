@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { RoomsController } from './rooms.controller.js';
+import { RoomsController } from './controllers/rooms.controller.js';
 import { RoomsService } from './services/rooms.service.js';
 import { TracksModule } from '../tracks/tracks.module.js';
 import { Room } from './entities/room.entity.js';
@@ -10,6 +10,8 @@ import { UsersModule } from '../users/users.module.js';
 import { RoomsMembersService } from './services/rooms-members.service.js';
 import { RoomsTracksService } from './services/rooms-tracks.service.js';
 import { DEFAULT_ROOM_TRACKS_OPTIONS, ROOM_TRACKS_OPTIONS } from './services/rooms-tracks-token.js';
+import { RoomsMembersController } from './controllers/rooms-members.controller.js';
+import { RoomsTracksController } from './controllers/rooms-tracks.controller.js';
 
 
 @Module({
@@ -18,7 +20,7 @@ import { DEFAULT_ROOM_TRACKS_OPTIONS, ROOM_TRACKS_OPTIONS } from './services/roo
     TracksModule,
     UsersModule
   ],
-  controllers: [RoomsController],
+  controllers: [RoomsController, RoomsMembersController, RoomsTracksController],
   providers: [
     RoomsService,
     RoomsMembersService,

@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   ConflictException,
+  ForbiddenException,
   NotFoundException
 } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -175,6 +176,14 @@ describe('RoomsService', () => {
       expect(roomRemove.deletedBy).eq(owner.id)
       expect(roomRemove.updatedBy).eq(owner.id)
       expect(roomRemove.members).length(1)
+    })
+
+    it('should error forbidden', async() => {
+      let newUser = await userRepo.save(User.create('new-user@testing.abc', 'password'))
+      let room = await service.findOneByOwner(owner.id)
+
+      await expect(service.remove(room.id, newUser.id)).rejects
+        .toBeInstanceOf(ForbiddenException)
     })
   })
 

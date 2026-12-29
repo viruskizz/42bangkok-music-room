@@ -1,8 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { RoomsController } from './rooms.controller.js';
-import { RoomsService } from './services/rooms.service.js';
-import { ResponseRoomDto } from './dto/response-room.dto.js';
-import { CreateRoomDto } from './dto/create-room.dto.js';
+import { RoomsService } from '../services/rooms.service.js';
+import { ResponseRoomDto } from '../dto/response-room.dto.js';
+import { CreateRoomDto } from '../dto/create-room.dto.js';
 
 describe('RoomsController', () => {
   let controller: RoomsController;

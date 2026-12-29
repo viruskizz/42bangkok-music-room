@@ -15,6 +15,14 @@ export class RoomsMembersService {
     private readonly usersService: UsersService
   ) {}
 
+
+  /**
+   * 
+   * @param roomId 
+   * @param userId 
+   * @throws BadRequestException
+   * @throws NotFoundException
+   */
   async join(roomId: string, userId: string): Promise<void> {
     try {
       // Bussiness logic: user must existed
@@ -29,6 +37,13 @@ export class RoomsMembersService {
     }
   }
 
+
+  /**
+   * 
+   * @param roomId 
+   * @param userId 
+   * @throws NotFoundException
+   */
   async leave(roomId: string, userId: string): Promise<void> {
     const member = await this.memberRepository.findOneBy({memberId: userId, roomId})
     if (!member) throw new NotFoundException()

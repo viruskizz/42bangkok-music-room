@@ -14,6 +14,13 @@ export class UsersService {
     private readonly usersRepository: Repository<User>,
   ) { }
 
+
+  /**
+   * 
+   * @param createUserDto 
+   * @returns 
+   * 
+   */
   async createUser(createUserDto: CreateUserDto)
   : Promise<User> {
     const newUser = new User()
@@ -22,18 +29,38 @@ export class UsersService {
     return await this.usersRepository.save(newUser)
   }
 
+
+  /**
+   * 
+   * @param id 
+   * @returns Promise<User>
+   * @throws NotFoundException
+   */
   async findOneById(id: string): Promise<User> {
     const newUser = await this.usersRepository.findOneBy({ id })
     if (!newUser) throw new NotFoundException()
     return newUser
   }
 
+
+  /**
+   * 
+   * @param email 
+   * @returns 
+   * @throws NotFoundException
+   */
   async findOneByEmail(email: string): Promise<User> {
     const newUser = await this.usersRepository.findOneBy({ email })
     if (!newUser) throw new NotFoundException()
     return newUser
   }
 
+
+  /**
+   * 
+   * @param ids 
+   * @returns 
+   */
   async findUsers(ids: string[]): Promise<ResponseUserDto[]> {
     if (ids.length === 0) {
       return [];
@@ -57,6 +84,14 @@ export class UsersService {
     });
   }
 
+
+  /**
+   * 
+   * @param userId 
+   * @param refreshToken 
+   * @returns 
+   * @throws NotFoundException
+   */
   async updateRefreshToken(userId: string, refreshToken: string | null): Promise<User> {
     const user = await this.usersRepository.findOneBy({ id: userId })
     if (!user) throw new NotFoundException()
