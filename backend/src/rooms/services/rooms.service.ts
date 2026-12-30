@@ -9,6 +9,7 @@ import { QueryRoomDto } from '../dto/query-room.dto.js';
 import { UsersService } from '../../users/users.service.js';
 import { RoomsMembersService } from './rooms-members.service.js';
 import { TracksService } from '../../tracks/tracks.service.js';
+import { ResponseRoomTrackDto } from '../dto/response-room-track.dto.js';
 
 
 @Injectable()
@@ -36,14 +37,20 @@ export class RoomsService {
 
     // Room members
     const members: string[] = room.members.map(m => m.memberId)
-    // for (let member of room.members) {
-    //   members.push(member.member)
-    // }
     resDto.members = await this.usersService.findUsers(members)
     
     // Room tracks
-    const tracks: string[] = room.tracks.map(t => t.id)
-    resDto.tracks = await this.tracksService.findTracks(tracks)
+    const trackPositions: Map<string, number> = new Map<string, number> ()
+    room.tracks.forEach(t => trackPositions.set(t.trackId, t.position))
+    const tracks = await this.tracksService.findTracks([...trackPositions.keys()])
+    resDto.tracks = tracks.map(t => {
+      const trackPosition = trackPositions.get(t.id)
+      if (!trackPosition) throw new Error("Error on merge track")
+      const dto: ResponseRoomTrackDto = new ResponseRoomTrackDto()
+      Object.assign(dto, t)
+      dto.position = trackPosition
+      return dto
+    })
     
     return resDto
   }

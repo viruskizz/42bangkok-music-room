@@ -241,8 +241,8 @@ describe('RoomsTracksService', () => {
       
       await service.move(room.id, target.trackId, roomOwner.id, null, firstTrack.position)
 
-      target = await service.findByRoomTrack(room.id, target.trackId)
-      expect(target.position).eq(gap / 2)
+      let dto = await service.findByRoomTrack(room.id, target.trackId)
+      expect(dto.position).eq(gap / 2)
     })
     
     it ('should move to last track', async() => {
@@ -251,8 +251,8 @@ describe('RoomsTracksService', () => {
 
       await service.move(room.id, target.trackId, roomOwner.id, lastTrack.position, null)
 
-      target = await service.findByRoomTrack(room.id, target.trackId)
-      expect(target.position).eq(lastTrack.position + gap)
+      let dto = await service.findByRoomTrack(room.id, target.trackId)
+      expect(dto.position).eq(lastTrack.position + gap)
     })
 
     it ('should move between track (after)', async() => {
@@ -262,8 +262,8 @@ describe('RoomsTracksService', () => {
 
       await service.move(room.id, target.trackId, roomOwner.id, after.position, null)
 
-      target = await service.findByRoomTrack(room.id, target.trackId)
-      expect(target.position).eq(after.position + ((before.position - after.position)/2))
+      let dto = await service.findByRoomTrack(room.id, target.trackId)
+      expect(dto.position).eq(after.position + ((before.position - after.position)/2))
     })
 
     it ('should move between track (before)', async() => {
@@ -273,8 +273,8 @@ describe('RoomsTracksService', () => {
 
       await service.move(room.id, target.trackId, roomOwner.id, null, before.position)
 
-      target = await service.findByRoomTrack(room.id, target.trackId)
-      expect(target.position).eq(after.position + ((before.position - after.position)/2))
+      let dto = await service.findByRoomTrack(room.id, target.trackId)
+      expect(dto.position).eq(after.position + ((before.position - after.position)/2))
     })
 
     it ('shoud error rebase', async() => {

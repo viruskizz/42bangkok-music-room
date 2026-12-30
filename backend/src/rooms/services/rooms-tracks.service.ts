@@ -10,6 +10,7 @@ import {
 }
   from "./rooms-tracks-token.js";
 import { UsersService } from "../../users/users.service.js";
+import { ResponseRoomTrackDto } from "../dto/response-room-track.dto.js";
 
 
 @Injectable()
@@ -202,9 +203,23 @@ export class RoomsTracksService {
     });
   }
 
+
+  /**
+   * 
+   * @param roomId 
+   * @param trackId 
+   * @returns 
+   * @throws NotFoundException
+   */
   async findByRoomTrack(roomId: string, trackId: string) {
-    let track = await this.trackRepository.findOneBy({ roomId, trackId })
-    if (!track) throw new NotFoundException()
-    return track
+    let roomTrack = await this.trackRepository.findOneBy({ roomId, trackId })
+    if (!roomTrack) throw new NotFoundException("Not found RoomTrack")
+    let track = await this.tracksService.findOne(trackId)
+    if (!track) throw new NotFoundException("Not found Track")
+
+    let dto: ResponseRoomTrackDto = new ResponseRoomTrackDto()
+    dto = Object.assign(dto, track)
+    dto.position = roomTrack.position
+    return dto
   }
 }

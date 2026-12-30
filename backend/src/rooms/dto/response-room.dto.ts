@@ -1,7 +1,7 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { ResponseBaseDto } from "../../common/dto/response-base.dto.js";
-import { ResponseTrackDto } from "../../tracks/dto/response-track.dto.js";
 import { ResponseUserDto } from "../../users/dto/response-user.dto.js";
+import { ResponseRoomTrackDto } from "./response-room-track.dto.js";
 
 
 export class ResponseRoomDto extends ResponseBaseDto{
@@ -21,7 +21,7 @@ export class ResponseRoomDto extends ResponseBaseDto{
     @ApiProperty({description: "Room members", type: () => [ResponseUserDto]})
     members: ResponseUserDto[]
 
-    @ApiProperty({description: "Room tracks", type: () => [ResponseTrackDto]})
-    tracks: ResponseTrackDto[]
+    @ApiProperty({description: "Room tracks", type: () => [ResponseRoomTrackDto]})
+    tracks: ResponseRoomTrackDto[]
 
 }
